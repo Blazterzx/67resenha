@@ -1,0 +1,2 @@
+[12/Jun/2026 19:01:32] "GET /companhia/companhias/ HTTP/1.1" 200 4179
+[12/Jun/2026 19:01:32,241] - Broken pipe from ('127.0.0.1', 50629)

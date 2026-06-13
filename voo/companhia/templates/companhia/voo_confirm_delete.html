@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apagar voo</title>
+  <link rel="stylesheet" href="{% static 'companhia/style.css' %}" />
+</head>
+<body>
+  <nav>
+    <div class="logo">AeroBook</div>
+    <ul class="nav-links">
+      <li><a href="{% url 'companhia:index' %}">Inicio</a></li>
+      <li><a href="{% url 'companhia:voos' %}">Voos</a></li>
+      <li><a href="{% url 'companhia:companias' %}">Companhias</a></li>
+      <li><a href="{% url 'companhia:reservas' %}">Reservas</a></li>
+      <li><a href="{% url 'companhia:ajuda' %}">Ajuda</a></li>
+    </ul>
+  </nav>
+
+  <main class="page-content">
+    <h1 style="margin:30px 0 20px;">Apagar voo</h1>
+    <section class="search-box">
+      <p>Confirma que pretende apagar o voo "{{ voo.origem }} -> {{ voo.destino }}"?</p>
+      <p style="color: var(--text-dim); margin-top: 8px;">{{ voo.data }} | {{ voo.companhia.nome }}</p>
+      <form method="post" style="display:flex; gap:12px; margin-top:20px;">
+        {% csrf_token %}
+        <button class="primary" type="submit" style="background: var(--error);">Confirmar</button>
+        <a class="btn-primary" href="{% url 'companhia:detalhe_voo' voo.id %}" style="background: var(--bg-input);">Cancelar</a>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

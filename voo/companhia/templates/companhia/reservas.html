@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="{% static 'companhia/style.css' %}" />
+</head>
+<body>
+  <nav>
+    <div class="logo">AeroBook</div>
+    <ul class="nav-links">
+      <li><a href="{% url 'companhia:index' %}">Inicio</a></li>
+      <li><a href="{% url 'companhia:voos' %}">Voos</a></li>
+      <li><a href="{% url 'companhia:companias' %}">Companhias</a></li>
+      <li><a href="{% url 'companhia:reservas' %}">Reservas</a></li>
+      <li><a href="{% url 'companhia:ajuda' %}">Ajuda</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-primary" data-btn-entrar>Entrar</button>
+      <a class="btn-primary" href="{% url 'companhia:criar_reserva' %}">Nova Reserva</a>
+      <div data-user-area style="display:none; align-items: center; gap: 15px;">
+        <span data-user-nome style="font-weight: 600;"></span>
+        <button data-btn-logout class="primary">Sair</button>
+      </div>
+    </div>
+  </nav>
+
+  <input type="checkbox" id="show-login" hidden>
+
+  <main class="page-content">
+    <h1 style="margin-top: 30px;">Reservas</h1>
+    <p style="color: var(--text-dim);">Consulte, filtre e gira as reservas guardadas no SQL Server.</p>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px; margin:20px 0;">
+      <div class="info-box">
+        <h3 id="nome-utilizador" style="margin-bottom: 10px;">Passageiro: -</h3>
+        <p id="total-reservas" style="color: var(--text-dim);">Reservas ativas: {{ reservas|length }}</p>
+      </div>
+
+      <div class="info-box">
+        <h3>Balcao Digital Check-in</h3>
+        <p style="color: var(--text-dim); margin-bottom: 10px;">Disponivel para reservas confirmadas.</p>
+        <div class="field">
+          <input type="text" id="checkin-codigo" placeholder="Ex: RES123456" style="width:100%;">
+        </div>
+        <button class="primary" id="btn-check-in" style="width:100%; margin-top:5px;">Fazer Check-in Virtual</button>
+      </div>
+    </div>
+
+    <form method="get" class="search-box filter-card">
+      <div class="filter-grid">
+        <div class="field filter-search">
+          <label>Pesquisar</label>
+          <input type="search" name="q" value="{{ filtros.q }}" placeholder="Codigo, passageiro, origem, destino ou companhia">
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select name="status">
+            <option value="">Todos</option>
+            <option value="confirmada" {% if filtros.status == 'confirmada' %}selected{% endif %}>Confirmada</option>
+            <option value="cancelada" {% if filtros.status == 'cancelada' %}selected{% endif %}>Cancelada</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button class="primary" type="submit">Filtrar</button>
+          <a class="btn-primary button-muted" href="{% url 'companhia:reservas' %}">Limpar</a>
+        </div>
+      </div>
+    </form>
+
+    <h2 style="margin-top: 30px;">Historico de Viagens</h2>
+    <div id="lista-reservas" style="margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+      {% for reserva in reservas %}
+        <a href="{% url 'companhia:detalhe_reserva' reserva.id %}" style="text-decoration:none; color:inherit;">
+          <article class="info-box">
+            <h3>{{ reserva.voo.origem }} -> {{ reserva.voo.destino }}</h3>
+            <p style="color: var(--text-dim);"><strong>Codigo:</strong> {{ reserva.codigo }}</p>
+            <p style="color: var(--text-dim);"><strong>Passageiro:</strong> {{ reserva.utilizador.nome }}</p>
+            <p style="color: var(--text-dim);"><strong>Data:</strong> {{ reserva.voo.data }} | <strong>Passageiros:</strong> {{ reserva.numero_passageiros }}</p>
+            <p style="color: var(--text-dim);"><strong>Total:</strong> EUR {{ reserva.preco_total }}</p>
+            <p style="color: var(--text-dim);"><strong>Check-in:</strong> {% if reserva.check_in %}Sim{% else %}Nao{% endif %}</p>
+          </article>
+        </a>
+      {% empty %}
+        <p style="color: var(--text-dim);">Ainda nao existem reservas para estes filtros.</p>
+      {% endfor %}
+    </div>
+  </main>
+
+  <div class="modal">
+    <div class="modal-box">
+        <label for="show-login" class="close">x</label>
+        <div style="display: flex; gap: 20px; margin-bottom: 20px; cursor: pointer;">
+            <h2 id="tab-login" style="color: var(--primary); margin:0;">Login</h2>
+            <h2 id="tab-registo" style="color: gray; margin:0;">Registar</h2>
+        </div>
+        <div class="field" id="modal-nome-field" style="display: none;">
+            <label>Nome</label>
+            <input type="text" id="modal-nome" placeholder="Nome completo">
+        </div>
+        <div class="field" id="modal-contacto-field" style="display: none;">
+            <label>Contacto</label>
+            <input type="text" id="modal-contacto" placeholder="+351 ...">
+        </div>
+        <div class="field">
+            <label>Email</label>
+            <input type="email" id="modal-email" placeholder="exemplo@email.com">
+        </div>
+        <div class="field">
+            <label>Senha</label>
+            <input type="password" id="modal-pass" placeholder="password">
+        </div>
+        <button class="primary full" id="btn-modal-submeter">Entrar</button>
+    </div>
+  </div>
+
+  <script src="{% static 'companhia/script.js' %}"></script>
+</body>
+</html>
