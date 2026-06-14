@@ -1,0 +1,39 @@
+{% extends 'livros/master.html' %}
+{% block title %}Biblioteca Publica{% endblock %}
+{% block content %}
+  <section class="page-title page-title-actions">
+    <div>
+      <p class="eyebrow">Biblioteca Publica</p>
+      <h1>Catalogo</h1>
+    </div>
+    <a class="button button-primary" href="{% url 'livros:criar_livro' %}">Novo livro</a>
+  </section>
+
+  <section class="catalog-tools" aria-label="Pesquisar e filtrar livros">
+    <label class="search-box">
+      <span>Pesquisar</span>
+      <input type="search" name="q" placeholder="titulo, ISBN ou editora">
+    </label>
+    <label>
+      <span>Tipo</span>
+      <select name="tipo">
+        <option value="">Todos</option>
+      </select>
+    </label>
+    <label>
+      <span>Tema</span>
+      <select name="tema">
+        <option value="">Todos</option>
+      </select>
+    </label>
+    <label>
+      <span>Status</span>
+      <select name="status">
+        <option value="">Todos</option>
+      </select>
+    </label>
+    <button class="button" type="button">Filtrar</button>
+  </section>
+
+  {% include 'livros/_book_grid.html' with grid_label='Catalogo de livros' %}
+{% endblock %}
