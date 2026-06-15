@@ -6,6 +6,7 @@ import sys
 
 def main():
     """Run administrative tasks."""
+    # Define que configuracoes do Django devem ser usadas pelos comandos.
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'voo.settings')
     try:
         from django.core.management import execute_from_command_line
@@ -15,6 +16,7 @@ def main():
             "available on your PYTHONPATH environment variable? Did you "
             "forget to activate a virtual environment?"
         ) from exc
+    # Encaminha comandos como runserver, migrate e createsuperuser para o Django.
     execute_from_command_line(sys.argv)
 
 

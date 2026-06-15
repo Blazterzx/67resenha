@@ -11,6 +11,8 @@ import os
 
 from django.core.asgi import get_asgi_application
 
+# Liga este ficheiro as configuracoes do projeto antes de criar a aplicacao ASGI.
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'voo.settings')
 
+# ASGI e usado para servidores assincronos e funcionalidades como WebSockets.
 application = get_asgi_application()

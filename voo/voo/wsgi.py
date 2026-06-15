@@ -11,6 +11,8 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
+# Liga este ficheiro as configuracoes do projeto antes de criar a aplicacao WSGI.
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'voo.settings')
 
+# WSGI e usado por servidores web tradicionais para publicar o Django em producao.
 application = get_wsgi_application()

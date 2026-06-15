@@ -3,8 +3,10 @@ from django import forms
 from .models import Reserva, Voo
 
 
+# ModelForm cria formularios HTML ligados diretamente aos campos do model Voo.
 class VooForm(forms.ModelForm):
     class Meta:
+        # O Django usa este model e estes fields para gerar e validar o formulario.
         model = Voo
         fields = [
             'origem',
@@ -35,6 +37,7 @@ class VooForm(forms.ModelForm):
             'escalas': 'Escalas',
         }
         widgets = {
+            # Widgets definem o tipo de input HTML mostrado no template.
             'data': forms.DateInput(attrs={'type': 'date'}),
             'partida': forms.TimeInput(attrs={'type': 'time'}),
             'chegada': forms.TimeInput(attrs={'type': 'time'}),
@@ -45,6 +48,7 @@ class VooForm(forms.ModelForm):
         }
 
     def clean(self):
+        # clean() permite validar regras que dependem de mais do que um campo.
         cleaned_data = super().clean()
         lugares = cleaned_data.get('lugares')
         lugares_disponiveis = cleaned_data.get('lugares_disponiveis')
@@ -63,6 +67,7 @@ class VooForm(forms.ModelForm):
         return cleaned_data
 
 
+# Formulario ligado ao model Reserva, usado nas views de criar/editar reservas.
 class ReservaForm(forms.ModelForm):
     class Meta:
         model = Reserva
@@ -92,6 +97,7 @@ class ReservaForm(forms.ModelForm):
         }
 
     def clean_numero_passageiros(self):
+        # Validacao especifica deste campo antes de gravar a reserva.
         numero_passageiros = self.cleaned_data['numero_passageiros']
         if numero_passageiros <= 0:
             raise forms.ValidationError('O numero de passageiros deve ser superior a zero.')

@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
+# BASE_DIR guarda a pasta base do projeto e e usado para criar caminhos
+# independentes do computador onde o Django esta a correr.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -32,16 +34,19 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    # Apps internas do Django: admin, autenticacao, sessoes, mensagens e ficheiros estaticos.
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Liga a app companhia ao projeto para o Django encontrar models, templates, admin, etc.
     'companhia.apps.CompanhiaConfig',
 ]
 
 MIDDLEWARE = [
+    # Middlewares processam cada pedido/resposta antes de chegar a view e antes de voltar ao browser.
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -51,15 +56,18 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# Indica ao Django qual e o ficheiro principal de URLs do projeto.
 ROOT_URLCONF = 'voo.urls'
 
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [],
+        # APP_DIRS=True faz o Django procurar templates dentro das pastas templates/ das apps.
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
+                # Estes context_processors acrescentam variaveis uteis aos templates.
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
@@ -76,13 +84,16 @@ WSGI_APPLICATION = 'voo.wsgi.application'
 
 DATABASES = {
     'default': {
+        # Ligacao principal a base de dados SQL Server atraves do backend mssql.
         'ENGINE': 'mssql',
+        # As variaveis de ambiente permitem mudar os dados da BD sem alterar o codigo.
         'NAME': os.environ.get('DB_NAME', 'AeroBook'),
         'USER': os.environ.get('DB_USER', 'sa'),
         'PASSWORD': os.environ.get('DB_PASSWORD', 'ClientS@fe!Passw0rd'),
         'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
         'PORT': os.environ.get('DB_PORT', '1433'),
         'OPTIONS': {
+            # Driver ODBC usado pelo Python/Django para comunicar com o SQL Server.
             'driver': os.environ.get('DB_DRIVER', 'ODBC Driver 17 for SQL Server'),
             'extra_params': 'Encrypt=no;TrustServerCertificate=yes',
         },

@@ -1,7 +1,11 @@
 from django.urls import path
 from . import views
 
+# app_name cria o namespace "companhia", usado em reverse_lazy, redirects e templates.
 app_name = 'companhia'
+
+# Cada path liga um URL a uma view.
+# Views baseadas em classes usam .as_view() para o Django as tratar como funcoes.
 urlpatterns = [
     path('', views.index, name='index'),
     path('voos/', views.VooListView.as_view(), name='voos'),

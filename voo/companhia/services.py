@@ -7,12 +7,15 @@ from django.utils import timezone
 from .models import Reserva, Utilizador, Voo
 
 
+# Services concentram regras de negocio e consultas ao ORM.
+# Assim as views ficam mais simples e nao repetem codigo de base de dados.
 class VooService:
     @staticmethod
     def listar(filtros=None):
         filtros = filtros or {}
 
         try:
+            # select_related carrega a companhia no mesmo SELECT, evitando queries extra no template/API.
             voos = Voo.objects.select_related('companhia').all().order_by('data', 'partida')
 
             pesquisa = filtros.get('q', '').strip()
@@ -23,6 +26,7 @@ class VooService:
             companhia = filtros.get('companhia', '').strip()
 
             if pesquisa:
+                # Q permite juntar varias condicoes OR na mesma pesquisa.
                 voos = voos.filter(
                     Q(origem__icontains=pesquisa)
                     | Q(destino__icontains=pesquisa)
@@ -50,6 +54,7 @@ class VooService:
     @staticmethod
     def obter_por_id(voo_id):
         try:
+            # get devolve um unico voo; se nao existir, a excecao e convertida em Http404.
             return Voo.objects.select_related('companhia').get(id=voo_id)
         except ObjectDoesNotExist as exc:
             raise Http404('Voo nao encontrado.') from exc
@@ -70,6 +75,7 @@ class ReservaService:
         filtros = filtros or {}
 
         try:
+            # Carrega utilizador, voo e companhia para listar reservas sem muitas queries separadas.
             reservas = Reserva.objects.select_related('utilizador', 'voo', 'voo__companhia').all().order_by('-data_reserva')
 
             email = filtros.get('email', '').strip()
@@ -105,12 +111,14 @@ class ReservaService:
 
     @staticmethod
     def obter_ou_criar_utilizador(sessao):
+        # A sessao guardada no cookie identifica o utilizador que esta a fazer a reserva.
         email = sessao.get('email', '').strip()
         if not email:
             raise ValueError('Sessao sem email.')
 
         utilizador, _ = Utilizador.objects.get_or_create(
             email=email,
+            # defaults so sao usados se o utilizador ainda nao existir.
             defaults={
                 'nome': sessao.get('nome') or email,
                 'password': '',
@@ -129,8 +137,11 @@ class ReservaService:
         if numero_passageiros <= 0:
             raise ValueError('Numero de passageiros invalido.')
 
+        # atomic garante que criar a reserva e descontar lugares acontece tudo junto.
+        # Se houver erro, a base de dados volta ao estado anterior.
         with transaction.atomic():
             utilizador = ReservaService.obter_ou_criar_utilizador(sessao)
+            # select_for_update bloqueia o voo durante a transacao para evitar vender os mesmos lugares duas vezes.
             voo = Voo.objects.select_for_update().select_related('companhia').get(id=voo_id)
 
             if voo.lugares_disponiveis < numero_passageiros:
@@ -152,6 +163,7 @@ class ReservaService:
 
     @staticmethod
     def check_in(codigo):
+        # Procura a reserva pelo codigo publico e marca o check-in como feito.
         reserva = Reserva.objects.get(codigo=codigo)
         reserva.check_in = True
         reserva.save(update_fields=['check_in'])

@@ -14,13 +14,17 @@ from .models import Compania, Reserva, Utilizador, Voo
 from .services import ReservaService, VooService
 
 
+# As views recebem o request do Django e devolvem uma resposta:
+# podem renderizar HTML com templates ou responder em JSON para a API.
 @ensure_csrf_cookie
 def index(request):
+    # ensure_csrf_cookie garante que o browser recebe o cookie usado na protecao CSRF.
     return render(request, 'companhia/home.html', {'title': 'AeroBook - Inicio'})
 
 
 @ensure_csrf_cookie
 def voos(request):
+    # Le filtros vindos da query string, por exemplo /voos/?origem=Lisboa.
     filtros = {
         'q': request.GET.get('q', ''),
         'origem': request.GET.get('origem', ''),
@@ -34,6 +38,7 @@ def voos(request):
         'companhia/voos.html',
         {
             'title': 'AeroBook - Voos',
+            # A view pede os dados ao service e envia o resultado para o template.
             'voos': VooService.listar(filtros),
             'filtros': filtros,
         },
@@ -52,6 +57,7 @@ def reservas(request):
         'companhia/reservas.html',
         {
             'title': 'AeroBook - Reservas',
+            # request.GET contem os filtros enviados no URL.
             'reservas': ReservaService.listar(request.GET),
             'filtros': request.GET,
         },
@@ -63,6 +69,7 @@ def ajuda(request):
 
 
 def serializar_voo(voo):
+    # Converte um objeto Voo do ORM num dicionario que o JsonResponse consegue enviar.
     return {
         'id': voo.id,
         'origem': voo.origem,
@@ -82,6 +89,7 @@ def serializar_voo(voo):
 
 
 def get_sessao_cookie(request):
+    # Nesta aplicacao a sessao simples do utilizador fica guardada num cookie JSON.
     sessao_raw = request.COOKIES.get('aerobook_sessao')
     if not sessao_raw:
         return None
@@ -92,6 +100,7 @@ def get_sessao_cookie(request):
 
 
 def serializar_reserva(reserva):
+    # Junta dados da reserva, utilizador e voo num formato usado pela API/frontend.
     voo = reserva.voo
     return {
         'id': reserva.id,
@@ -111,6 +120,7 @@ def serializar_reserva(reserva):
 
 
 def criar_resposta_sessao(utilizador, status=200):
+    # Cria a resposta de login/registo e grava no browser os dados basicos da sessao.
     dados_sessao = {
         'id': utilizador.id,
         'email': utilizador.email,
@@ -127,14 +137,30 @@ def criar_resposta_sessao(utilizador, status=200):
     return response
 
 
+# Comentarios sobre os comandos usados no terminal para trabalhar/verificar o CRUD:
+# rg -n "CRUD|crud|CreateView|UpdateView|DeleteView|ListView" voo
+#   Procura no projeto onde estao as classes e rotas ligadas ao CRUD.
+# rg --files -g "*.py"
+#   Lista os ficheiros Python do projeto para encontrar views.py, urls.py, models.py, forms.py e services.py.
+# Get-Content -Raw voo\companhia\views.py
+#   Mostra o conteudo completo deste ficheiro para analisar as views do CRUD.
+# python -m compileall -q voo
+#   Verifica se os ficheiros Python continuam sem erros de sintaxe.
+# .\.venv\Scripts\python.exe voo\manage.py check
+#   Executa a verificacao do Django usando o ambiente virtual correto do projeto.
+
+
 class VooListView(ListView):
+    # ListView trata automaticamente pedidos GET que mostram listas de objetos.
     template_name = 'companhia/voos.html'
     context_object_name = 'voos'
 
     def get_queryset(self):
+        # Define quais voos aparecem na lista, aplicando os filtros do URL.
         return VooService.listar(self.request.GET)
 
     def get_context_data(self, **kwargs):
+        # Acrescenta variaveis extra ao contexto enviado para o template.
         context = super().get_context_data(**kwargs)
         context['title'] = 'AeroBook - Voos'
         context['filtros'] = self.request.GET
@@ -142,12 +168,14 @@ class VooListView(ListView):
 
 
 class VooDetailView(DetailView):
+    # DetailView mostra um unico objeto, identificado pelo parametro voo_id no URL.
     model = Voo
     template_name = 'companhia/voo_form.html'
     context_object_name = 'voo'
     pk_url_kwarg = 'voo_id'
 
     def get_object(self, queryset=None):
+        # Usa o service em vez do acesso direto ao model para manter o tratamento de erros centralizado.
         return VooService.obter_por_id(self.kwargs['voo_id'])
 
     def get_context_data(self, **kwargs):
@@ -161,6 +189,7 @@ class VooDetailView(DetailView):
 
 
 class VooCreateView(CreateView):
+    # CreateView mostra o formulario e grava um novo Voo quando recebe POST valido.
     model = Voo
     form_class = VooForm
     template_name = 'companhia/voo_form.html'
@@ -175,10 +204,12 @@ class VooCreateView(CreateView):
         return context
 
     def get_success_url(self):
+        # Depois de criar, redireciona para a pagina de detalhe do voo criado.
         return reverse_lazy('companhia:detalhe_voo', kwargs={'voo_id': self.object.id})
 
 
 class VooUpdateView(UpdateView):
+    # UpdateView reutiliza o mesmo formulario para editar um Voo existente.
     model = Voo
     form_class = VooForm
     template_name = 'companhia/voo_form.html'
@@ -202,6 +233,7 @@ class VooUpdateView(UpdateView):
 
 
 class VooDeleteView(View):
+    # View manual para confirmar no GET e apagar no POST.
     template_name = 'companhia/voo_confirm_delete.html'
 
     def get_voo(self):
@@ -213,11 +245,13 @@ class VooDeleteView(View):
 
     def post(self, request, *args, **kwargs):
         voo = self.get_voo()
+        # A alteracao na base de dados fica delegada ao service.
         VooService.apagar(voo)
         return redirect('companhia:voos')
 
 
 class ReservaListView(ListView):
+    # Lista reservas usando filtros e envia-as para o template reservas.html.
     template_name = 'companhia/reservas.html'
     context_object_name = 'reservas'
 
@@ -232,6 +266,7 @@ class ReservaListView(ListView):
 
 
 class ReservaDetailView(DetailView):
+    # Mostra os detalhes de uma reserva especifica recebida pelo reserva_id do URL.
     model = Reserva
     template_name = 'companhia/reserva_form.html'
     context_object_name = 'reserva'
@@ -251,6 +286,7 @@ class ReservaDetailView(DetailView):
 
 
 class ReservaCreateView(CreateView):
+    # Cria reservas pelo formulario Django tradicional.
     model = Reserva
     form_class = ReservaForm
     template_name = 'companhia/reserva_form.html'
@@ -269,6 +305,7 @@ class ReservaCreateView(CreateView):
 
 
 class ReservaUpdateView(UpdateView):
+    # Edita reservas ja existentes usando ReservaForm.
     model = Reserva
     form_class = ReservaForm
     template_name = 'companhia/reserva_form.html'
@@ -292,6 +329,7 @@ class ReservaUpdateView(UpdateView):
 
 
 class ReservaDeleteView(View):
+    # Tal como nos voos, separa a confirmacao (GET) da eliminacao real (POST).
     template_name = 'companhia/reserva_confirm_delete.html'
 
     def get_reserva(self):
@@ -309,7 +347,9 @@ class ReservaDeleteView(View):
 
 @require_http_methods(['GET', 'POST'])
 def api_voos(request):
+    # Esta API aceita GET para listar voos e POST para criar um voo via JSON.
     if request.method == 'GET':
+        # select_related evita uma query extra por cada voo ao aceder a voo.companhia.
         voos_qs = Voo.objects.select_related('companhia').all().order_by('data', 'partida')
 
         origem = request.GET.get('origem', '').strip()
@@ -330,6 +370,7 @@ def api_voos(request):
         if classe:
             voos_qs = voos_qs.filter(classe=classe)
         if companhia:
+            # Procura a companhia pelo nome ou pelo NIPC.
             voos_qs = voos_qs.filter(
                 Q(companhia__nome__icontains=companhia)
                 | Q(companhia__nipc__icontains=companhia)
@@ -338,6 +379,7 @@ def api_voos(request):
         return JsonResponse({'voos': [serializar_voo(voo) for voo in voos_qs]})
 
     try:
+        # O corpo do POST vem em JSON e precisa de ser convertido para dicionario Python.
         dados = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
         return JsonResponse({'sucesso': False, 'msg': 'Dados invalidos.'}, status=400)
@@ -347,6 +389,7 @@ def api_voos(request):
         return JsonResponse({'sucesso': False, 'msg': 'Preencha todos os campos obrigatorios.'}, status=400)
 
     companhia_texto = str(dados['companhia']).strip()
+    # Aceita a companhia tanto pelo NIPC como por parte do nome.
     companhia_obj = (
         Compania.objects.filter(nipc=companhia_texto).first()
         or Compania.objects.filter(nome__icontains=companhia_texto).first()
@@ -364,6 +407,7 @@ def api_voos(request):
         return JsonResponse({'sucesso': False, 'msg': 'Lugares e preco invalidos.'}, status=400)
 
     voo = Voo.objects.create(
+        # objects.create insere uma nova linha na tabela ligada ao model Voo.
         origem=str(dados['origem']).strip(),
         destino=str(dados['destino']).strip(),
         data=dados['data'],
@@ -383,11 +427,13 @@ def api_voos(request):
 
 @require_http_methods(['GET', 'POST'])
 def api_reservas(request):
+    # Todas as operacoes de reservas nesta API exigem utilizador com cookie de sessao.
     sessao = get_sessao_cookie(request)
     if not sessao:
         return JsonResponse({'sucesso': False, 'msg': 'Faca login para gerir reservas.'}, status=401)
 
     if request.method == 'GET':
+        # Lista apenas as reservas do email guardado na sessao.
         reservas_qs = ReservaService.listar({'email': sessao.get('email', '')})
         return JsonResponse({
             'sucesso': True,
@@ -400,6 +446,7 @@ def api_reservas(request):
         return JsonResponse({'sucesso': False, 'msg': 'Dados invalidos.'}, status=400)
 
     try:
+        # A criacao usa o service para validar lugares e atualizar a disponibilidade em transacao.
         reserva = ReservaService.criar(
             sessao=sessao,
             voo_id=dados.get('vooId'),
@@ -420,6 +467,7 @@ def api_reservas(request):
 
 @require_http_methods(['POST'])
 def api_check_in(request):
+    # Endpoint chamado pelo frontend para marcar uma reserva como check-in feito.
     try:
         dados = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
@@ -439,6 +487,7 @@ def api_check_in(request):
 
 @require_http_methods(['POST'])
 def api_login(request):
+    # Login simples: compara email e password guardados no model Utilizador.
     try:
         dados = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
@@ -451,6 +500,7 @@ def api_login(request):
         return JsonResponse({'sucesso': False, 'msg': 'Preencha email e password.'}, status=400)
 
     utilizador = Utilizador.objects.filter(email=email).first()
+    # first() devolve None se nao encontrar nenhum utilizador.
     if not utilizador or utilizador.password != password:
         return JsonResponse({'sucesso': False, 'msg': 'Email ou password errados.'}, status=401)
 
@@ -459,6 +509,7 @@ def api_login(request):
 
 @require_http_methods(['POST'])
 def api_registar(request):
+    # Registo via JSON: cria Utilizador e devolve a mesma resposta de sessao do login.
     try:
         dados = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
@@ -485,12 +536,14 @@ def api_registar(request):
 
 @require_http_methods(['POST'])
 def api_logout(request):
+    # Logout apaga o cookie usado por get_sessao_cookie.
     response = JsonResponse({'sucesso': True})
     response.delete_cookie('aerobook_sessao', path='/')
     return response
 
 
 def listar_companias(request):
+    # View simples que consulta todas as companhias e renderiza uma tabela/lista.
     companias = Compania.objects.all()
     return render(request, 'companhia/listar_companias.html',
                   {'title': 'Listar Companias', 'request': request, 'companias': companias})

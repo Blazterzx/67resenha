@@ -18,8 +18,15 @@ from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
 
+# Este ficheiro define as rotas principais do projeto Django.
+# Quando chega um pedido HTTP, o Django procura aqui qual e a view/urlconf
+# responsavel por responder a esse caminho.
 urlpatterns = [
+    # A raiz do site redireciona para a pagina inicial da app companhia.
     path('', RedirectView.as_view(pattern_name='companhia:index', permanent=False)),
+    # Liga o painel de administracao automatico do Django.
     path('admin/', admin.site.urls),
+    # Tudo o que comeca por /companhia/ passa a ser tratado pelas URLs da app.
+    # O namespace permite usar nomes como companhia:index nos redirects/templates.
     path('companhia/', include('companhia.urls', namespace='companhia')),
 ]
