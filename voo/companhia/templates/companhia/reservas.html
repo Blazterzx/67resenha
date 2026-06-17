@@ -22,7 +22,7 @@
       <a class="btn-primary" href="{% url 'companhia:criar_reserva' %}">Nova Reserva</a>
       <div data-user-area style="display:none; align-items: center; gap: 15px;">
         <span data-user-nome style="font-weight: 600;"></span>
-        <button data-btn-logout class="primary">Sair</button>
+        <button data-btn-logout class="primary">Logout</button>
       </div>
     </div>
   </nav>
@@ -116,6 +116,6 @@
     </div>
   </div>
 
-  <script src="{% static 'companhia/script.js' %}"></script>
+  <script src="{% static 'companhia/script.js' %}?v=5"></script>
 </body>
 </html>

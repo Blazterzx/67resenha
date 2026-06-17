@@ -1,4 +1,4 @@
-﻿{% load static %}
+{% load static %}
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -10,31 +10,60 @@
     <nav>
         <div class="logo">AeroBook</div>
         <ul class="nav-links">
-            <li><a href="{% url 'companhia:index' %}">InÃ­cio</a></li>
+            <li><a href="{% url 'companhia:index' %}">Inicio</a></li>
             <li><a href="{% url 'companhia:voos' %}">Voos</a></li>
             <li><a href="{% url 'companhia:companias' %}">Companhias</a></li>
             <li><a href="{% url 'companhia:reservas' %}">Reservas</a></li>
             <li><a href="{% url 'companhia:ajuda' %}">Ajuda</a></li>
         </ul>
         <div class="nav-actions">
-            <label for="show-login" class="btn-primary" data-btn-entrar>Entrar</label>
+            <button class="btn-primary" data-btn-entrar>Entrar</button>
             
             <div id="user-session" data-user-area style="display:none;">
                 <span id="user-name" data-user-nome></span>
-                <button data-btn-logout class="primary">Sair</button>
+                <button data-btn-logout class="primary">Logout</button>
             </div>
         </div>
     </nav>
+
+    <input type="checkbox" id="show-login" hidden>
 
     <main class="page-content">
         <h1>Centro de Ajuda</h1>
         <div class="info-box">
             <h3>Perguntas Frequentes</h3>
-            <p><strong>Como cancelar?</strong> Aceda ao separador Reservas e selecione o voo.</p>
+            <p><strong>Como cancelar</strong> Aceda ao separador Reservas e selecione o voo.</p>
             <p><strong>Contacto:</strong> apoio@aerobook.pt</p>
         </div>
     </main>
 
-    <script src="{% static 'companhia/script.js' %}"></script>
+    <div class="modal">
+        <div class="modal-box">
+            <label for="show-login" class="close">x</label>
+            <div style="display: flex; gap: 20px; margin-bottom: 20px; cursor: pointer;">
+                <h2 id="tab-login" style="color: var(--primary); margin:0;">Login</h2>
+                <h2 id="tab-registo" style="color: gray; margin:0;">Registar</h2>
+            </div>
+            <div class="field" id="modal-nome-field" style="display: none;">
+                <label>Nome</label>
+                <input type="text" id="modal-nome" placeholder="Nome completo">
+            </div>
+            <div class="field" id="modal-contacto-field" style="display: none;">
+                <label>Contacto</label>
+                <input type="text" id="modal-contacto" placeholder="+351 ...">
+            </div>
+            <div class="field">
+                <label>Email</label>
+                <input type="email" id="modal-email" placeholder="exemplo@email.com">
+            </div>
+            <div class="field">
+                <label>Senha</label>
+                <input type="password" id="modal-pass" placeholder="Password">
+            </div>
+            <button class="primary full" id="btn-modal-submeter">Entrar</button>
+        </div>
+    </div>
+
+    <script src="{% static 'companhia/script.js' %}?v=5"></script>
 </body>
 </html>

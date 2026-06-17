@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from .forms import ReservaForm, VooForm
@@ -16,15 +16,12 @@ from .services import ReservaService, VooService
 
 # As views recebem o request do Django e devolvem uma resposta:
 # podem renderizar HTML com templates ou responder em JSON para a API.
-@ensure_csrf_cookie
 def index(request):
-    # ensure_csrf_cookie garante que o browser recebe o cookie usado na protecao CSRF.
     return render(request, 'companhia/home.html', {'title': 'AeroBook - Inicio'})
 
 
-@ensure_csrf_cookie
 def voos(request):
-    # Le filtros vindos da query string, por exemplo /voos/?origem=Lisboa.
+    # Le filtros vindos da query string, por exemplo /voos/origem=Lisboa.
     filtros = {
         'q': request.GET.get('q', ''),
         'origem': request.GET.get('origem', ''),
@@ -45,12 +42,10 @@ def voos(request):
     )
 
 
-@ensure_csrf_cookie
 def companias(request):
     return render(request, 'companhia/compania.html', {'title': 'AeroBook - Companhias'})
 
 
-@ensure_csrf_cookie
 def reservas(request):
     return render(
         request,
@@ -88,15 +83,21 @@ def serializar_voo(voo):
     }
 
 
-def get_sessao_cookie(request):
-    # Nesta aplicacao a sessao simples do utilizador fica guardada num cookie JSON.
-    sessao_raw = request.COOKIES.get('aerobook_sessao')
-    if not sessao_raw:
+def get_sessao_request(request, dados=None):
+    # A sessao ja nao vem de cookies: o frontend envia o email do utilizador ativo.
+    email = request.GET.get('email', '').strip()
+    if dados:
+        email = str(dados.get('email', email)).strip()
+    if not email:
         return None
-    try:
-        return json.loads(sessao_raw)
-    except json.JSONDecodeError:
+    utilizador = Utilizador.objects.filter(email=email).first()
+    if not utilizador:
         return None
+    return {
+        'id': utilizador.id,
+        'email': utilizador.email,
+        'nome': utilizador.nome,
+    }
 
 
 def serializar_reserva(reserva):
@@ -120,21 +121,13 @@ def serializar_reserva(reserva):
 
 
 def criar_resposta_sessao(utilizador, status=200):
-    # Cria a resposta de login/registo e grava no browser os dados basicos da sessao.
+    # Cria a resposta de login/registo sem gravar cookie de sessao.
     dados_sessao = {
         'id': utilizador.id,
         'email': utilizador.email,
         'nome': utilizador.nome,
     }
-    response = JsonResponse({'sucesso': True, 'utilizador': dados_sessao}, status=status)
-    response.set_cookie(
-        'aerobook_sessao',
-        json.dumps(dados_sessao),
-        max_age=24 * 60 * 60,
-        path='/',
-        samesite='Lax',
-    )
-    return response
+    return JsonResponse({'sucesso': True, 'utilizador': dados_sessao}, status=status)
 
 
 # Comentarios sobre os comandos usados no terminal para trabalhar/verificar o CRUD:
@@ -345,6 +338,7 @@ class ReservaDeleteView(View):
         return redirect('companhia:reservas')
 
 
+@csrf_exempt
 @require_http_methods(['GET', 'POST'])
 def api_voos(request):
     # Esta API aceita GET para listar voos e POST para criar um voo via JSON.
@@ -425,16 +419,18 @@ def api_voos(request):
     return JsonResponse({'sucesso': True, 'voo': serializar_voo(voo)}, status=201)
 
 
+@csrf_exempt
 @require_http_methods(['GET', 'POST'])
 def api_reservas(request):
-    # Todas as operacoes de reservas nesta API exigem utilizador com cookie de sessao.
-    sessao = get_sessao_cookie(request)
-    if not sessao:
-        return JsonResponse({'sucesso': False, 'msg': 'Faca login para gerir reservas.'}, status=401)
-
     if request.method == 'GET':
-        # Lista apenas as reservas do email guardado na sessao.
-        reservas_qs = ReservaService.listar({'email': sessao.get('email', '')})
+        sessao = get_sessao_request(request)
+        if not sessao:
+            return JsonResponse({'sucesso': False, 'msg': 'Faca login para gerir reservas.'}, status=401)
+        if sessao.get('email') == 'admin@aerobook.pt':
+            reservas_qs = ReservaService.listar({})
+        else:
+            # Lista apenas as reservas do email guardado na sessao.
+            reservas_qs = ReservaService.listar({'email': sessao.get('email', '')})
         return JsonResponse({
             'sucesso': True,
             'reservas': [serializar_reserva(reserva) for reserva in reservas_qs],
@@ -444,6 +440,10 @@ def api_reservas(request):
         dados = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
         return JsonResponse({'sucesso': False, 'msg': 'Dados invalidos.'}, status=400)
+
+    sessao = get_sessao_request(request, dados)
+    if not sessao:
+        return JsonResponse({'sucesso': False, 'msg': 'Faca login para gerir reservas.'}, status=401)
 
     try:
         # A criacao usa o service para validar lugares e atualizar a disponibilidade em transacao.
@@ -465,6 +465,7 @@ def api_reservas(request):
     }, status=201)
 
 
+@csrf_exempt
 @require_http_methods(['POST'])
 def api_check_in(request):
     # Endpoint chamado pelo frontend para marcar uma reserva como check-in feito.
@@ -485,6 +486,7 @@ def api_check_in(request):
     return JsonResponse({'sucesso': True, 'reserva': serializar_reserva(reserva)})
 
 
+@csrf_exempt
 @require_http_methods(['POST'])
 def api_login(request):
     # Login simples: compara email e password guardados no model Utilizador.
@@ -507,6 +509,7 @@ def api_login(request):
     return criar_resposta_sessao(utilizador)
 
 
+@csrf_exempt
 @require_http_methods(['POST'])
 def api_registar(request):
     # Registo via JSON: cria Utilizador e devolve a mesma resposta de sessao do login.
@@ -534,11 +537,13 @@ def api_registar(request):
     return criar_resposta_sessao(utilizador, status=201)
 
 
+@csrf_exempt
 @require_http_methods(['POST'])
 def api_logout(request):
-    # Logout apaga o cookie usado por get_sessao_cookie.
+    # Logout nao usa cookie de sessao; apaga cookies antigas se ainda existirem no browser.
     response = JsonResponse({'sucesso': True})
     response.delete_cookie('aerobook_sessao', path='/')
+    response.delete_cookie('csrftoken', path='/')
     return response
 
 

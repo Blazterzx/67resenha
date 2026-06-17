@@ -22,7 +22,7 @@
   <main class="page-content">
     <h1 style="margin:30px 0 20px;">Apagar voo</h1>
     <section class="search-box">
-      <p>Confirma que pretende apagar o voo "{{ voo.origem }} -> {{ voo.destino }}"?</p>
+      <p>Confirma que pretende apagar o voo "{{ voo.origem }} -> {{ voo.destino }}"</p>
       <p style="color: var(--text-dim); margin-top: 8px;">{{ voo.data }} | {{ voo.companhia.nome }}</p>
       <form method="post" style="display:flex; gap:12px; margin-top:20px;">
         {% csrf_token %}

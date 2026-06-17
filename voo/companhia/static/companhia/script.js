@@ -1,15 +1,15 @@
-﻿// =============================================================================
+// =============================================================================
 // AEROBOOK - SISTEMA DE RESERVAS DE VOOS
 // =============================================================================
 
-// PARTE 1: VALIDAÃ‡ÃƒO 
-function verPreenche(campo) { // Verifica se o campo existe, nÃ£o Ã© nulo e nÃ£o Ã© apenas espaÃ§os em branco
-    if (!campo || campo.value == null || campo.value.trim() === "") {  // Se o campo nÃ£o existir, for nulo ou tiver apenas espaÃ§os, retorna falso
+// PARTE 1: VALIDACAO
+function verPreenche(campo) { // Verifica se o campo existe e nao esta vazio.
+    if (!campo || campo.value == null || campo.value.trim() === "") {
         return false;
     }
     return true;
 }
-function validarEmail(endereco) {// Verifica se o campo de email Ã© vÃ¡lido (contÃ©m "@" e ".")
+function validarEmail(endereco) { // Verifica se o email contem "@" e ".".
     if (!endereco) return false;
     var posAt = endereco.value.indexOf("@");
     var posPonto = endereco.value.lastIndexOf(".");
@@ -19,8 +19,8 @@ function validarEmail(endereco) {// Verifica se o campo de email Ã© vÃ¡lido 
     return true;
 }
 
-// PARTE 2: GESTÃƒO DE DADOS - LOCALSTORAGE
-const DB = { // O objeto DB Ã© responsÃ¡vel por toda a interaÃ§Ã£o com o localStorage, funcionando como uma "base de dados" simples para o nosso projeto.
+// PARTE 2: GESTAO DE DADOS - LOCALSTORAGE
+const DB = { // Guarda dados locais quando a API nao e usada.
     init: function() {
         const exists = localStorage.getItem('aerobook_db');
         if (!exists) {
@@ -29,8 +29,8 @@ const DB = { // O objeto DB Ã© responsÃ¡vel por toda a interaÃ§Ã£o com o
                     { id: 1, nome: 'Demo', email: 'demo@aerobook.pt', password: '123456', contacto: '+351 912345678' }
                 ],
                 voos: [
-                    { id: 1, origem: 'Lisboa', destino: 'Paris', data: '2026-06-15', partida: '10:30', chegada: '13:00', companhia: 'TAP', classe: 'TurÃ­stica', lugares: 120, lugaresDiponiveis: 115, preco: 85.00, tripulacao: 'TP001', escalas: 'Direto' },
-                    { id: 2, origem: 'Porto', destino: 'Londres', data: '2026-07-20', partida: '14:00', chegada: '16:30', companhia: 'Ryanair', classe: 'TurÃ­stica', lugares: 180, lugaresDiponiveis: 170, preco: 65.00, tripulacao: 'RY001', escalas: 'Direto' }
+                    { id: 1, origem: 'Lisboa', destino: 'Paris', data: '2026-06-15', partida: '10:30', chegada: '13:00', companhia: 'TAP', classe: 'Turistica', lugares: 120, lugaresDiponiveis: 115, preco: 85.00, tripulacao: 'TP001', escalas: 'Direto' },
+                    { id: 2, origem: 'Porto', destino: 'Londres', data: '2026-07-20', partida: '14:00', chegada: '16:30', companhia: 'Ryanair', classe: 'Turistica', lugares: 180, lugaresDiponiveis: 170, preco: 65.00, tripulacao: 'RY001', escalas: 'Direto' }
                 ],
                 reservas: []
             };
@@ -46,10 +46,10 @@ const DB = { // O objeto DB Ã© responsÃ¡vel por toda a interaÃ§Ã£o com o
         localStorage.setItem('aerobook_db', JSON.stringify(dados));
     },
 
-    criarUtilizador: function(nome, email, password, contacto) { // Cria um novo utilizador, verificando se o email jÃ¡ existe para evitar duplicados
+    criarUtilizador: function(nome, email, password, contacto) { // Cria um novo utilizador, evitando emails duplicados.
         const dados = this.get();
         if (dados.utilizadores.find(u => u.email === email)) {
-            return { sucesso: false, msg: 'Email jÃ¡ registado!' };
+            return { sucesso: false, msg: 'Email ja registado!' };
         }
         const novoId = Math.max(...dados.utilizadores.map(u => u.id), 0) + 1;
         dados.utilizadores.push({ id: novoId, nome, email, password, contacto });
@@ -90,8 +90,8 @@ const DB = { // O objeto DB Ã© responsÃ¡vel por toda a interaÃ§Ã£o com o
         const voo = dados.voos.find(v => v.id === parseInt(voId));
         const utilizador = dados.utilizadores.find(u => u.email === emailUtilizador);
 
-        if (!voo) return { sucesso: false, msg: 'Voo nÃ£o encontrado' };
-        if (!utilizador) return { sucesso: false, msg: 'Utilizador nÃ£o encontrado' };
+        if (!voo) return { sucesso: false, msg: 'Voo nao encontrado' };
+        if (!utilizador) return { sucesso: false, msg: 'Utilizador nao encontrado' };
         if (voo.lugaresDiponiveis < numeroPassageiros) return { sucesso: false, msg: 'Lugares insuficientes' };
 
         const codigo = 'RES' + Date.now().toString().slice(-8);
@@ -128,9 +128,8 @@ const DB = { // O objeto DB Ã© responsÃ¡vel por toda a interaÃ§Ã£o com o
     }
 };
 
-// PARTE 3: GESTÃƒO DE SESSÃƒO (COM COOKIES)//
+// PARTE 3: SESSAO E COOKIE OPCIONAL DA PASSWORD
 
-// 1. FunÃ§Ãµes de Cookies 
 function setCookie(cookie_name, cookie_value, validade, opcoes = {}) { 
     const enc = encodeURIComponent;
     let cookie = enc(cookie_name) + '=' + enc(cookie_value);
@@ -155,32 +154,78 @@ function getCookie(name) {
         .map(c => decodeURIComponent(c.substring(prefix.length)))[0] || null;
 }
 
-// 2. AdaptaÃ§Ã£o do teu objeto SESSAO
+function deleteCookie(name) {
+    document.cookie = encodeURIComponent(name) + '=; Max-Age=0; Path=/; SameSite=Lax';
+}
+
+function limparCookiesNaoPermitidos() {
+    document.cookie
+        .split(';')
+        .map(c => c.trim().split('=')[0])
+        .filter(Boolean)
+        .forEach(nome => {
+            if (decodeURIComponent(nome) !== 'aerobook_password') {
+                deleteCookie(nome);
+            }
+        });
+}
+
+function preencherPasswordGuardada() {
+    const passInput = document.getElementById('modal-pass');
+    const guardarInput = document.getElementById('guardar-password');
+    const passwordGuardada = getCookie('aerobook_password');
+    if (passInput && passwordGuardada && !passInput.value) {
+        passInput.value = passwordGuardada;
+    }
+    if (guardarInput) {
+        guardarInput.checked = Boolean(passwordGuardada);
+    }
+}
+
+function perguntarGuardarPassword(password) {
+    const guardarInput = document.getElementById('guardar-password');
+    const guardar = guardarInput ? guardarInput.checked : window.confirm('Quer guardar a password neste browser?');
+    if (guardar) {
+        setCookie('aerobook_password', password, 30);
+    } else {
+        deleteCookie('aerobook_password');
+    }
+    limparCookiesNaoPermitidos();
+}
+
+function prepararOpcaoGuardarPassword() {
+    const passInput = document.getElementById('modal-pass');
+    if (!passInput || document.getElementById('guardar-password')) return;
+
+    const wrapper = document.createElement('label');
+    wrapper.style.cssText = 'display:flex; align-items:center; gap:10px; margin:10px 0 16px; color: var(--text-dim); font-weight:600; cursor:pointer;';
+    wrapper.innerHTML = '<input type="checkbox" id="guardar-password" style="width:auto;"> Guardar password neste browser';
+
+    const field = passInput.closest('.field');
+    if (field) {
+        field.insertAdjacentElement('afterend', wrapper);
+    }
+    preencherPasswordGuardada();
+}
+
 const SESSAO = { 
-    criar: function(email) {
-        const utilizador = DB.getUtilizador(email);
+    criar: function(utilizador) {
         if (!utilizador) return false;
-
-
-        const dadosSessao = JSON.stringify({
+        sessionStorage.setItem('aerobook_sessao', JSON.stringify({
             id: utilizador.id,
             email: utilizador.email,
             nome: utilizador.nome
-        });
-        
-        // Guardar o cookie com o nome 'aerobook_sessao' vÃ¡lido por 1 dia
-        setCookie('aerobook_sessao', dadosSessao, 1);
+        }));
         return true;
     },
 
     get: function() {
-        const stored = getCookie('aerobook_sessao'); 
-        // Se existir cookie, convertemos de volta para objeto
+        const stored = sessionStorage.getItem('aerobook_sessao');
         if (!stored) return null;
         try {
             return JSON.parse(stored);
         } catch (erro) {
-            setCookie('aerobook_sessao', '', 0);
+            sessionStorage.removeItem('aerobook_sessao');
             return null;
         }
     },
@@ -190,19 +235,16 @@ const SESSAO = {
     },
 
     destruir: async function() {
-        // Para destruir o cookie e fazer logout, forÃ§amos um Max-Age zero (0)
         try {
             await fetch('/companhia/api/auth/logout/', {
                 method: 'POST',
-                headers: {
-                    'X-CSRFToken': getCookie('csrftoken') || '',
-                },
             });
         } catch (erro) {
-            // Se o servidor nao responder, limpamos o cookie no browser na mesma.
+            // Se o servidor nao responder, limpamos a sessao no browser na mesma.
         }
-        setCookie('aerobook_sessao', '', 0);
-        location.reload(); // Recarrega a pÃ¡gina para atualizar a interface apÃ³s logout
+        sessionStorage.removeItem('aerobook_sessao');
+        limparCookiesNaoPermitidos();
+        location.reload(); // Recarrega a pagina para atualizar a interface apos logout.
     }
 };
 
@@ -216,16 +258,21 @@ function atualizarNavegacao() {
     const areasUser = document.querySelectorAll('[data-user-area]');
     const nomesUser = document.querySelectorAll('[data-user-nome]');
 
-    // Mostrar ou esconder elementos com base no estado da sessÃ£o
-    btnsEntrar.forEach(btn => btn.style.display = ativa ? 'none' : 'inline-block');
+    // Mostrar ou esconder elementos com base no estado da sessao.
+    btnsEntrar.forEach(btn => btn.style.display = ativa ? 'none' : '');
     btnsRegistar.forEach(btn => btn.style.display = ativa ? 'none' : 'inline-block');
-    // Ãreas de utilizador (como "Minhas Reservas", "Publicar Voo", etc.) sÃ³ aparecem se a sessÃ£o estiver ativa
-    areasUser.forEach(area => area.style.display = ativa ? 'flex' : 'none');
+    // Areas de utilizador aparecem se a sessao estiver ativa.
+    areasUser.forEach(area => {
+        area.style.display = ativa ? 'flex' : 'none';
+    });
     nomesUser.forEach(nome => {
         if (ativa) nome.textContent = sessao.nome;
     });
+    document.querySelectorAll('[data-btn-logout]').forEach(btn => {
+        btn.textContent = 'Logout';
+    });
 }
-// FunÃ§Ã£o para mostrar mensagens de sucesso ou erro de forma elegante e temporÃ¡ria
+// Funcao para mostrar mensagens de sucesso ou erro.
 function mostrarMensagem(tipo, texto) {
     const div = document.createElement('div');
     div.style.cssText = `
@@ -244,7 +291,7 @@ function mostrarMensagem(tipo, texto) {
     setTimeout(() => div.remove(), 3000);
 }
 
-// PARTE 5: AUTENTICAÃ‡ÃƒO
+// PARTE 5: AUTENTICACAO
 async function submeterAutenticacao() {
     const btnSubmeter = document.getElementById('btn-modal-submeter');
     const isRegistro = btnSubmeter && btnSubmeter.textContent.includes('Criar Conta');
@@ -255,13 +302,12 @@ async function submeterAutenticacao() {
     if (!isRegistro) {
         if (!verPreenche(emailInput)) { mostrarMensagem('erro', 'Preencha o email!'); emailInput?.focus(); return; }
         if (!verPreenche(passInput)) { mostrarMensagem('erro', 'Preencha a password!'); passInput?.focus(); return; }
-        if (!validarEmail(emailInput)) { mostrarMensagem('erro', 'Email invÃ¡lido!'); emailInput?.focus(); return; }
+        if (!validarEmail(emailInput)) { mostrarMensagem('erro', 'Email invalido!'); emailInput?.focus(); return; }
 
         const resposta = await fetch('/companhia/api/auth/login/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': getCookie('csrftoken') || '',
             },
             body: JSON.stringify({
                 email: emailInput.value.trim(),
@@ -276,6 +322,9 @@ async function submeterAutenticacao() {
         }
 
         mostrarMensagem('sucesso', `Bem-vindo, ${resultado.utilizador.nome}!`);
+        SESSAO.criar(resultado.utilizador);
+        atualizarNavegacao();
+        perguntarGuardarPassword(passInput.value);
         
         const checkbox = document.getElementById('show-login');
         if (checkbox) checkbox.checked = false;
@@ -288,14 +337,13 @@ async function submeterAutenticacao() {
         if (!verPreenche(nomeInput)) { mostrarMensagem('erro', 'Preencha o nome!'); nomeInput?.focus(); return; }
         if (!verPreenche(emailInput)) { mostrarMensagem('erro', 'Preencha o email!'); emailInput?.focus(); return; }
         if (!verPreenche(passInput)) { mostrarMensagem('erro', 'Preencha a password!'); passInput?.focus(); return; }
-        if (!validarEmail(emailInput)) { mostrarMensagem('erro', 'Email invÃ¡lido!'); emailInput?.focus(); return; }
+        if (!validarEmail(emailInput)) { mostrarMensagem('erro', 'Email invalido!'); emailInput?.focus(); return; }
         if (passInput.value.length < 4) { mostrarMensagem('erro', 'Password muito curta!'); return; }
 
         const resposta = await fetch('/companhia/api/auth/registar/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': getCookie('csrftoken') || '',
             },
             body: JSON.stringify({
                 nome: nomeInput.value.trim(),
@@ -311,6 +359,9 @@ async function submeterAutenticacao() {
             return;
         }
 
+        SESSAO.criar(resultado.utilizador);
+        atualizarNavegacao();
+        perguntarGuardarPassword(passInput.value);
         mostrarMensagem('sucesso', 'Conta criada! A entrar...');
         setTimeout(() => location.reload(), 1000);
     }
@@ -342,14 +393,15 @@ function mudarParaAba(aba) {
     }
 }
 
-// PARTE 6: PÃGINA DE VOOS
+// PARTE 6: PAGINA DE VOOS
 async function carregarVoosDjango(filtros = {}) {
     const params = new URLSearchParams();
     Object.entries(filtros).forEach(([chave, valor]) => {
         if (valor) params.append(chave, valor);
     });
 
-    const resposta = await fetch(`/companhia/api/voos/?${params.toString()}`);
+    const query = params.toString();
+    const resposta = await fetch(`/companhia/api/voos/${query ? '?' + query : ''}`);
     if (!resposta.ok) {
         throw new Error('Erro ao carregar voos.');
     }
@@ -380,11 +432,11 @@ async function listarVoos(filtros = {}) {
 
     container.innerHTML = voos.map(voo => `
         <div class="card" style="background: var(--bg-card); padding: 20px; border-radius: var(--radius); margin-bottom: 15px; box-shadow: var(--shadow);">
-            <h3 style="color: var(--text-main); margin-bottom: 10px;">${voo.origem} â†’ ${voo.destino}</h3>
+            <h3 style="color: var(--text-main); margin-bottom: 10px;">${voo.origem} -> ${voo.destino}</h3>
             <p style="color: var(--text-dim);"><strong>Data:</strong> ${voo.data} | <strong>Hora:</strong> ${voo.partida}</p>
             <p style="color: var(--text-dim);"><strong>Companhia:</strong> ${voo.companhia} | <strong>Classe:</strong> ${voo.classe}</p>
-            <p style="color: var(--text-dim);"><strong>PreÃ§o:</strong> â‚¬${Number(voo.preco).toFixed(2)}</p>
-            <p style="color: var(--text-dim); margin-bottom: 15px;"><strong>Lugares DisponÃ­veis:</strong> ${voo.lugaresDiponiveis}/${voo.lugares}</p>
+            <p style="color: var(--text-dim);"><strong>Preco:</strong> EUR ${Number(voo.preco).toFixed(2)}</p>
+            <p style="color: var(--text-dim); margin-bottom: 15px;"><strong>Lugares Disponiveis:</strong> ${voo.lugaresDiponiveis}/${voo.lugares}</p>
             <button class="primary full" style="width: 100%;" onclick="abrirReserva(${voo.id})">Reservar Voo</button>
         </div>
     `).join('');
@@ -401,7 +453,7 @@ function pesquisarVoos() {
 
 async function abrirReserva(voId) {
     if (!SESSAO.ativa()) {
-        mostrarMensagem('erro', 'FaÃ§a login para reservar!');
+        mostrarMensagem('erro', 'Faca login para reservar!');
         const modalCheck = document.getElementById('show-login');
         if (modalCheck) modalCheck.checked = true;
         return;
@@ -434,12 +486,12 @@ async function abrirReserva(voId) {
 
     modal.innerHTML = `
         <div style="background: var(--bg-card); padding: 2rem; border-radius: var(--radius); max-width: 400px; width: 90%; color: var(--text-main); box-shadow: var(--shadow);">
-            <h2 style="margin-bottom: 15px;">${voo.origem} â†’ ${voo.destino}</h2>
+            <h2 style="margin-bottom: 15px;">${voo.origem} -> ${voo.destino}</h2>
             <div class="field" style="margin-top: 20px; display: flex; flex-direction: column;">
-                <label style="margin-bottom: 5px; font-weight: bold; color: var(--primary);">NÃºmero de Passageiros</label>
+                <label style="margin-bottom: 5px; font-weight: bold; color: var(--primary);">Numero de Passageiros</label>
                 <input type="number" id="num-pass" min="1" max="${voo.lugaresDiponiveis}" value="1" style="padding: 12px; background: var(--bg-main); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: white;">
             </div>
-            <p style="margin-top: 15px; color: var(--text-dim);">PreÃ§o: â‚¬${Number(voo.preco).toFixed(2)} Ã— <span id="preco-mult">1</span> = <strong style="color: white;">â‚¬<span id="preco-total">${Number(voo.preco).toFixed(2)}</span></strong></p>
+            <p style="margin-top: 15px; color: var(--text-dim);">Preco: EUR ${Number(voo.preco).toFixed(2)} x <span id="preco-mult">1</span> = <strong style="color: white;">EUR <span id="preco-total">${Number(voo.preco).toFixed(2)}</span></strong></p>
             <button class="primary full" style="margin-top: 20px; width: 100%;" id=\"btn-confirmar-final\">Confirmar Reserva</button>
             <button style="width: 100%; margin-top: 10px; padding: 12px; background: rgba(255,255,255,0.05); border: none; border-radius: 10px; color: white; cursor: pointer;" onclick="this.parentElement.parentElement.remove()">Cancelar</button>
         </div>
@@ -458,13 +510,13 @@ async function abrirReserva(voId) {
 
     modal.querySelector('#btn-confirmar-final').addEventListener('click', async function() {
         const numPass = parseInt(inputPass.value) || 1;
+        const sessao = SESSAO.get();
         const resposta = await fetch('/companhia/api/reservas/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': getCookie('csrftoken') || '',
             },
-            body: JSON.stringify({ vooId: voId, numeroPassageiros: numPass }),
+            body: JSON.stringify({ email: sessao.email, vooId: voId, numeroPassageiros: numPass }),
         });
         const resultado = await resposta.json();
 
@@ -473,13 +525,13 @@ async function abrirReserva(voId) {
             return;
         }
 
-        mostrarMensagem('sucesso', `Reserva Criada! CÃ³digo: ${resultado.codigo}`);
+        mostrarMensagem('sucesso', `Reserva criada! Codigo: ${resultado.codigo}`);
         modal.remove();
         setTimeout(() => { window.location.href = '/companhia/reservas/'; }, 1000);
     });
 }
 
-// PARTE 7: PÃGINA DE RESERVAS
+// PARTE 7: PAGINA DE RESERVAS
 async function listarReservas() {
     const sessao = SESSAO.get();
     const container = document.getElementById('lista-reservas');
@@ -487,13 +539,14 @@ async function listarReservas() {
     if (!container) return;
 
     if (!sessao) {
-        container.innerHTML = '<p style="color: var(--text-dim); text-align: center; width: 100%;">FaÃ§a login para gerir as suas reservas.</p>';
+        container.innerHTML = '<p style="color: var(--text-dim); text-align: center; width: 100%;">Faca login para gerir as suas reservas.</p>';
         return;
     }
 
     let reservas = [];
     try {
-        const resposta = await fetch('/companhia/api/reservas/');
+        const params = new URLSearchParams({ email: sessao.email });
+        const resposta = await fetch(`/companhia/api/reservas/?${params.toString()}`);
         const dados = await resposta.json();
         if (!resposta.ok || !dados.sucesso) {
             throw new Error(dados.msg || 'Erro ao carregar reservas.');
@@ -505,17 +558,17 @@ async function listarReservas() {
     }
 
     if (reservas.length === 0) {
-        container.innerHTML = '<p style="color: var(--text-dim); text-align: center; width: 100%;">Ainda nÃ£o efetuou nenhuma reserva.</p>';
+        container.innerHTML = '<p style="color: var(--text-dim); text-align: center; width: 100%;">Ainda nao efetuou nenhuma reserva.</p>';
         return;
     }
 
     container.innerHTML = reservas.map(r => `
         <a href="/companhia/reserva/${r.id}/" style="text-decoration:none; color:inherit;">
         <div class="card" style="background: var(--bg-card); padding: 20px; border-radius: var(--radius); margin-bottom: 15px; box-shadow: var(--shadow);">
-            <h3 style="color: var(--text-main); margin-bottom: 10px;">${r.voo ? r.voo.origem : 'N/A'} â†’ ${r.voo ? r.voo.destino : 'N/A'}</h3>
-            <p style="color: var(--text-dim);"><strong>CÃ³digo de Reserva:</strong> <span style="color: var(--primary); font-weight: bold;">${r.codigo}</span></p>
+            <h3 style="color: var(--text-main); margin-bottom: 10px;">${r.voo ? r.voo.origem : 'N/A'} -> ${r.voo ? r.voo.destino : 'N/A'}</h3>
+            <p style="color: var(--text-dim);"><strong>Codigo de Reserva:</strong> <span style="color: var(--primary); font-weight: bold;">${r.codigo}</span></p>
             <p style="color: var(--text-dim);"><strong>Data:</strong> ${r.voo ? r.voo.data : 'N/A'} | <strong>Passageiros:</strong> ${r.numeroPassageiros}</p>
-            <p style="color: var(--text-dim);"><strong>PreÃ§o Total:</strong> â‚¬${Number(r.preco).toFixed(2)}</p>
+            <p style="color: var(--text-dim);"><strong>Preco Total:</strong> EUR ${Number(r.preco).toFixed(2)}</p>
             <p style="color: var(--text-dim);"><strong>Check-in:</strong> ${r.checkIn ? 'Sim' : 'Nao'}</p>
         </div>
         </a>
@@ -528,7 +581,7 @@ async function listarReservas() {
     if (totalEl) totalEl.textContent = `Reservas ativas: ${reservas.length}`;
 }
 
-// PARTE 8: PÃGINA DE COMPANHIAS
+// PARTE 8: PAGINA DE COMPANHIAS
 async function listarVoosCompanhia() {
     const filtroCompanhia = document.getElementById('filtro-companhia')?.value.trim() || '';
     const filtroClasse = document.getElementById('filtro-classe')?.value || '';
@@ -554,10 +607,10 @@ async function listarVoosCompanhia() {
 
     container.innerHTML = voos.map(voo => `
         <div class="card" style="background: var(--bg-card); padding: 20px; border-radius: var(--radius); margin-bottom: 15px; box-shadow: var(--shadow);">
-            <h3 style="color: var(--text-main); margin-bottom: 10px;">${voo.origem} â†’ ${voo.destino}</h3>
-            <p style="color: var(--text-dim);"><strong>Data:</strong> ${voo.data} | <strong>HorÃ¡rio:</strong> ${voo.partida} - ${voo.chegada}</p>
+            <h3 style="color: var(--text-main); margin-bottom: 10px;">${voo.origem} -> ${voo.destino}</h3>
+            <p style="color: var(--text-dim);"><strong>Data:</strong> ${voo.data} | <strong>Horario:</strong> ${voo.partida} - ${voo.chegada}</p>
             <p style="color: var(--text-dim);"><strong>Companhia:</strong> ${voo.companhia} | <strong>Classe:</strong> ${voo.classe}</p>
-            <p style="color: var(--text-dim);"><strong>PreÃ§o:</strong> â‚¬${Number(voo.preco).toFixed(2)} | <strong>Lugares:</strong> ${voo.lugaresDiponiveis}/${voo.lugares}</p>
+            <p style="color: var(--text-dim);"><strong>Preco:</strong> EUR ${Number(voo.preco).toFixed(2)} | <strong>Lugares:</strong> ${voo.lugaresDiponiveis}/${voo.lugares}</p>
         </div>
     `).join('');
 }
@@ -576,7 +629,7 @@ async function publicarVoo() {
     const escalas = document.getElementById('c-escalas')?.value;
 
     if (!origem || !destino || !data || !partida || !chegada || !companhia || !lugares || !preco) {
-        mostrarMensagem('erro', 'Preencha todos os campos obrigatÃ³rios!');
+        mostrarMensagem('erro', 'Preencha todos os campos obrigatorios!');
         return;
     }
 
@@ -584,7 +637,6 @@ async function publicarVoo() {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken') || '',
         },
         body: JSON.stringify({ origem, destino, data, partida, chegada, companhia, classe, lugares, preco, tripulacao, escalas }),
     });
@@ -605,14 +657,17 @@ async function publicarVoo() {
     listarVoosCompanhia();
 }
 
-// PARTE 9: INICIALIZAÃ‡ÃƒO E EVENTOS
+// PARTE 9: INICIALIZACAO E EVENTOS
 document.addEventListener('DOMContentLoaded', () => {
     DB.init();
+    limparCookiesNaoPermitidos();
+    prepararOpcaoGuardarPassword();
+    preencherPasswordGuardada();
     atualizarNavegacao();
 
-    // 2. Eventos Globais de AutenticaÃ§Ã£o / Logout
+    // 2. Eventos globais de autenticacao / logout.
     document.querySelectorAll('[data-btn-logout]').forEach(btn => {
-        btn.addEventListener('click', logout); // BotÃµes de logout em qualquer pÃ¡gina
+        btn.addEventListener('click', logout); // Botoes de logout em qualquer pagina.
     });
 
     document.querySelectorAll('[data-btn-entrar]').forEach(btn => {
@@ -631,19 +686,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Abas do modal e submissÃ£o
+    // Abas do modal e submissao.
     const tabLogin = document.getElementById('tab-login');
     const tabRegisto = document.getElementById('tab-registo');
     if (tabLogin) tabLogin.addEventListener('click', () => mudarParaAba('login'));
     if (tabRegisto) tabRegisto.addEventListener('click', () => mudarParaAba('registo'));
 
-    // VerificaÃ§Ã£o de seguranÃ§a para o botÃ£o de submissÃ£o
+    // Verificacao de seguranca para o botao de submissao.
     const btnSubmeter = document.getElementById('btn-modal-submeter');
     if (btnSubmeter) {
         btnSubmeter.addEventListener('click', submeterAutenticacao);
     }
 
-    // InicializaÃ§Ã£o da listagem de voos no Index e na pÃ¡gina de Voos
+    // Inicializacao da listagem de voos no Index e na pagina de Voos.
     if (document.getElementById('lista-voos')) {
         listarVoos();
         const btnPesquisarVoos = document.getElementById('btn-pesquisar-voos');
@@ -652,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // InicializaÃ§Ã£o da listagem de reservas
+    // Inicializacao da listagem de reservas.
     if (document.getElementById('lista-reservas')) {
         listarReservas();
         const btnCheckIn = document.getElementById('btn-check-in');
@@ -668,7 +723,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken') || '',
                     },
                     body: JSON.stringify({ codigo }),
                 });
@@ -684,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // InicializaÃ§Ã£o da listagem de voos para companhias
+    // Inicializacao da listagem de voos para companhias.
     if (document.getElementById('lista-voos-companhia')) {
         listarVoosCompanhia();
         const btnPublicar = document.getElementById('btn-publicar-voo');

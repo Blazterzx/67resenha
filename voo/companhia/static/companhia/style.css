@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap');
 
 :root {
     --primary: #3b82f6;
@@ -7,7 +7,7 @@
     --bg-card: #1e293b;       /* Fundo dos cards Slate */
     --bg-input: #334155;      /* Fundo dos inputs */
     --text-main: #f8fafc;     /* Texto principal */
-    --text-dim: #94a3b8;      /* Texto secundário */
+    --text-dim: #94a3b8;      /* Texto secundario */
     --error: #f43f5e;
     --radius: 16px;
     --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
@@ -22,7 +22,7 @@ body {
     min-height: 100vh; 
 }
 
-/* Navegação */
+/* Navegacao */
 nav {
     display: flex; 
     justify-content: space-between; 
@@ -90,7 +90,7 @@ nav {
     font-size: 1.2rem; 
 }
 
-/* Conteúdo das Páginas */
+/* Conteudo das Paginas */
 .page-content { 
     max-width: 1200px; 
     margin: 0 auto; 
@@ -98,7 +98,7 @@ nav {
 }
 
 
-/* Caixas de Pesquisa e Formulários */
+/* Caixas de Pesquisa e Formularios */
 .search-box { 
     background: var(--bg-card); 
     padding: 30px; 
@@ -197,7 +197,7 @@ nav {
     background: rgba(244, 63, 94, 0.1); 
 }
 
-/* Botões */
+/* Botoes */
 button, .btn-primary, .nav-btn {
     padding: 12px 24px; 
     border-radius: 10px; 
@@ -259,14 +259,14 @@ button, .btn-primary, .nav-btn {
     flex-direction: column; gap: 5px;
 }
 
-/* Títulos / Abas */
+/* Titulos / Abas */
 .modal-box h2 { 
     font-size: 1.6rem; 
     font-weight: 800; 
     transition: color 0.3s; 
 }
 
-/* Botão Fechar (✕) */
+/* Botao Fechar () */
 .close {
     position: absolute; 
     top: 20px; 
@@ -287,14 +287,14 @@ button, .btn-primary, .nav-btn {
     color: white; 
     background: rgba(244, 63, 94, 0.2); }
 
-/* Caixa informativa genérica */
+/* Caixa informativa generica */
 .info-box { 
     background: var(--bg-card); 
     padding: 20px; 
     border-radius: var(--radius); 
     border: 1px solid rgba(255, 255, 255, 0.05); }
 
-/* --- Ajuste da Área do Utilizador --- */
+/* --- Ajuste da Area do Utilizador --- */
 [data-user-area] {
     align-items: center;      
     gap: 15px;                

@@ -111,7 +111,7 @@ class ReservaService:
 
     @staticmethod
     def obter_ou_criar_utilizador(sessao):
-        # A sessao guardada no cookie identifica o utilizador que esta a fazer a reserva.
+        # A sessao recebida do frontend identifica o utilizador que esta a fazer a reserva.
         email = sessao.get('email', '').strip()
         if not email:
             raise ValueError('Sessao sem email.')

@@ -19,8 +19,15 @@
     </ul>
     <div class="nav-actions">
       <a class="btn-primary" href="{% url 'companhia:criar_voo' %}">Novo Voo</a>
+      <button class="btn-primary" data-btn-entrar>Entrar</button>
+      <div data-user-area style="display:none; align-items: center; gap: 15px;">
+        <span data-user-nome style="font-weight: 600;"></span>
+        <button data-btn-logout class="primary">Logout</button>
+      </div>
     </div>
   </nav>
+
+  <input type="checkbox" id="show-login" hidden>
 
   <main class="page-content">
     <div class="section-header" style="margin: 30px 0 20px;">
@@ -75,6 +82,33 @@
     </div>
   </main>
 
-  <script src="{% static 'companhia/script.js' %}"></script>
+  <div class="modal">
+    <div class="modal-box">
+        <label for="show-login" class="close">x</label>
+        <div style="display: flex; gap: 20px; margin-bottom: 20px; cursor: pointer;">
+            <h2 id="tab-login" style="color: var(--primary); margin:0;">Login</h2>
+            <h2 id="tab-registo" style="color: gray; margin:0;">Registar</h2>
+        </div>
+        <div class="field" id="modal-nome-field" style="display: none;">
+            <label>Nome</label>
+            <input type="text" id="modal-nome" placeholder="Nome completo">
+        </div>
+        <div class="field" id="modal-contacto-field" style="display: none;">
+            <label>Contacto</label>
+            <input type="text" id="modal-contacto" placeholder="+351 ...">
+        </div>
+        <div class="field">
+            <label>Email</label>
+            <input type="email" id="modal-email" placeholder="exemplo@email.com">
+        </div>
+        <div class="field">
+            <label>Senha</label>
+            <input type="password" id="modal-pass" placeholder="Password">
+        </div>
+        <button class="primary full" id="btn-modal-submeter">Entrar</button>
+    </div>
+  </div>
+
+  <script src="{% static 'companhia/script.js' %}?v=5"></script>
 </body>
 </html>
