@@ -1,0 +1,19 @@
+<nav>
+  <div class="logo">AeroBook</div>
+  <ul class="nav-links">
+    <li><a href="{% url 'companhia:index' %}">Inicio</a></li>
+    <li><a href="{% url 'companhia:voos' %}">Voos</a></li>
+    <li><a href="{% url 'companhia:companias' %}">Companhias</a></li>
+    <li><a href="{% url 'companhia:reservas' %}">Reservas</a></li>
+    <li><a href="{% url 'companhia:ajuda' %}">Ajuda</a></li>
+  </ul>
+  {% if show_auth %}
+    <div class="nav-actions">
+      <button class="btn-primary" data-btn-entrar>Entrar</button>
+      <div data-user-area style="display:none; align-items:center; gap:15px;">
+        <span data-user-nome style="font-weight:600;"></span>
+        <button data-btn-logout class="primary">Logout</button>
+      </div>
+    </div>
+  {% endif %}
+</nav>

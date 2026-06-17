@@ -1,6 +1,55 @@
 from django import forms
 
-from .models import Reserva, Voo
+from .models import Compania, Reserva, Voo
+
+
+class CompaniaForm(forms.ModelForm):
+    class Meta:
+        model = Compania
+        fields = [
+            'nipc',
+            'nome',
+            'endereco',
+        ]
+        labels = {
+            'nipc': 'NIPC',
+            'nome': 'Nome',
+            'endereco': 'Endereco',
+        }
+
+    def clean_nipc(self):
+        nipc = self.cleaned_data['nipc'].strip()
+        if Compania.objects.filter(nipc=nipc).exists():
+            raise forms.ValidationError('Ja existe uma companhia com este NIPC.')
+        return nipc
+
+
+class CompaniaUpdateForm(forms.ModelForm):
+    class Meta:
+        model = Compania
+        fields = [
+            'nipc',
+            'nome',
+            'endereco',
+        ]
+        labels = {
+            'nipc': 'NIPC',
+            'nome': 'Nome',
+            'endereco': 'Endereco',
+        }
+
+    def __init__(self, *args, **kwargs):
+        self.nipc_original = kwargs.pop('nipc_original', None)
+        super().__init__(*args, **kwargs)
+
+    def clean_nipc(self):
+        nipc = self.cleaned_data['nipc'].strip()
+        if (
+            nipc != self.nipc_original
+            and Compania.objects.filter(nipc=nipc).exists()
+        ):
+            raise forms.ValidationError('Ja existe uma companhia com este NIPC.')
+        return nipc
 
 
 # ModelForm cria formularios HTML ligados diretamente aos campos do model Voo.

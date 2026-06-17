@@ -1,17 +1,38 @@
 import json
 
+from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import IntegrityError
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
+from django.utils import timezone
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from .forms import ReservaForm, VooForm
+from .forms import CompaniaForm, CompaniaUpdateForm, ReservaForm, VooForm
 from .models import Compania, Reserva, Utilizador, Voo
 from .services import ReservaService, VooService
+
+ADMIN_EMAILS = {'admin@aerobook.pt'}
+
+
+def request_e_admin(request, dados=None):
+    email = ''
+    if dados:
+        email = str(dados.get('session_email', '')).strip().lower()
+    if not email:
+        email = request.POST.get('session_email', '').strip().lower()
+    return (
+        (request.user.is_authenticated and request.user.is_superuser)
+        or (
+            email in ADMIN_EMAILS
+            and Utilizador.objects.filter(email=email).exists()
+        )
+    )
 
 
 # As views recebem o request do Django e devolvem uma resposta:
@@ -20,41 +41,83 @@ def index(request):
     return render(request, 'companhia/home.html', {'title': 'AeroBook - Inicio'})
 
 
-def voos(request):
-    # Le filtros vindos da query string, por exemplo /voos/origem=Lisboa.
-    filtros = {
-        'q': request.GET.get('q', ''),
-        'origem': request.GET.get('origem', ''),
-        'destino': request.GET.get('destino', ''),
-        'data': request.GET.get('data', ''),
-        'classe': request.GET.get('classe', ''),
-        'companhia': request.GET.get('companhia', ''),
-    }
-    return render(
-        request,
-        'companhia/voos.html',
-        {
-            'title': 'AeroBook - Voos',
-            # A view pede os dados ao service e envia o resultado para o template.
-            'voos': VooService.listar(filtros),
-            'filtros': filtros,
-        },
-    )
-
-
+@csrf_exempt
 def companias(request):
-    return render(request, 'companhia/compania.html', {'title': 'AeroBook - Companhias'})
+    form_companhia = CompaniaForm()
+    mensagem_companhia = ''
 
+    if request.method == 'POST':
+        acao = request.POST.get('acao', 'create')
 
-def reservas(request):
+        if acao == 'create':
+            if not request_e_admin(request):
+                mensagem_companhia = 'Apenas administradores podem criar companhias.'
+            else:
+                form_companhia = CompaniaForm(request.POST)
+                if form_companhia.is_valid():
+                    form_companhia.save()
+                    return redirect('companhia:companias')
+                mensagem_companhia = 'Corrija os dados da companhia.'
+
+        elif acao == 'update':
+            nipc_original = request.POST.get('nipc_original', '').strip()
+            companhia = Compania.objects.filter(nipc=nipc_original).first()
+            if not request_e_admin(request):
+                mensagem_companhia = 'Apenas administradores podem editar companhias.'
+            elif not companhia:
+                mensagem_companhia = 'Companhia nao encontrada.'
+            else:
+                form_update = CompaniaUpdateForm(
+                    request.POST,
+                    instance=companhia,
+                    nipc_original=nipc_original,
+                )
+                if form_update.is_valid():
+                    novo_nipc = form_update.cleaned_data['nipc']
+                    if novo_nipc != nipc_original and companhia.voos.exists():
+                        mensagem_companhia = 'Nao pode alterar o NIPC de uma companhia com voos associados.'
+                    elif novo_nipc != nipc_original:
+                        Compania.objects.create(
+                            nipc=novo_nipc,
+                            nome=form_update.cleaned_data['nome'],
+                            endereco=form_update.cleaned_data['endereco'],
+                        )
+                        Compania.objects.filter(nipc=nipc_original).delete()
+                        return redirect('companhia:companias')
+                    else:
+                        form_update.save()
+                        return redirect('companhia:companias')
+                else:
+                    mensagem_companhia = 'Corrija os dados da companhia.'
+
+        elif acao == 'delete':
+            if not request_e_admin(request):
+                mensagem_companhia = 'Apenas administradores podem apagar companhias.'
+            else:
+                nipc = request.POST.get('nipc', '').strip()
+                companhia = Compania.objects.filter(nipc=nipc).first()
+                if not companhia:
+                    mensagem_companhia = 'Companhia nao encontrada.'
+                elif companhia.voos.exists():
+                    mensagem_companhia = 'Nao pode apagar uma companhia com voos associados.'
+                else:
+                    try:
+                        companhia.delete()
+                        return redirect('companhia:companias')
+                    except IntegrityError:
+                        mensagem_companhia = 'Nao foi possivel apagar esta companhia.'
+
+        else:
+            mensagem_companhia = 'Acao invalida.'
+
     return render(
         request,
-        'companhia/reservas.html',
+        'companhia/compania.html',
         {
-            'title': 'AeroBook - Reservas',
-            # request.GET contem os filtros enviados no URL.
-            'reservas': ReservaService.listar(request.GET),
-            'filtros': request.GET,
+            'title': 'AeroBook - Companhias',
+            'form_companhia': form_companhia,
+            'mensagem_companhia': mensagem_companhia,
+            'companias': Compania.objects.all().order_by('nome'),
         },
     )
 
@@ -116,6 +179,11 @@ def serializar_reserva(reserva):
         'dataReserva': reserva.data_reserva.isoformat() if hasattr(reserva.data_reserva, 'isoformat') else reserva.data_reserva,
         'status': reserva.status,
         'checkIn': reserva.check_in,
+        'checkInDisponivel': (
+            reserva.status == 'confirmada'
+            and not reserva.check_in
+            and reserva.voo.data >= timezone.localdate()
+        ),
         'preco': float(reserva.preco_total),
     }
 
@@ -181,6 +249,7 @@ class VooDetailView(DetailView):
         return context
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class VooCreateView(CreateView):
     # CreateView mostra o formulario e grava um novo Voo quando recebe POST valido.
     model = Voo
@@ -201,6 +270,7 @@ class VooCreateView(CreateView):
         return reverse_lazy('companhia:detalhe_voo', kwargs={'voo_id': self.object.id})
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class VooUpdateView(UpdateView):
     # UpdateView reutiliza o mesmo formulario para editar um Voo existente.
     model = Voo
@@ -208,6 +278,11 @@ class VooUpdateView(UpdateView):
     template_name = 'companhia/voo_form.html'
     context_object_name = 'voo'
     pk_url_kwarg = 'voo_id'
+
+    def post(self, request, *args, **kwargs):
+        if not request_e_admin(request):
+            return HttpResponseForbidden('Apenas administradores podem editar voos.')
+        return super().post(request, *args, **kwargs)
 
     def get_object(self, queryset=None):
         return VooService.obter_por_id(self.kwargs['voo_id'])
@@ -225,9 +300,17 @@ class VooUpdateView(UpdateView):
         return reverse_lazy('companhia:detalhe_voo', kwargs={'voo_id': self.object.id})
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class VooDeleteView(View):
     # View manual para confirmar no GET e apagar no POST.
     template_name = 'companhia/voo_confirm_delete.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Http404:
+            messages.error(request, 'O voo nao existe ou ja foi apagado.')
+            return redirect('companhia:voos')
 
     def get_voo(self):
         return VooService.obter_por_id(self.kwargs['voo_id'])
@@ -237,9 +320,20 @@ class VooDeleteView(View):
         return render(request, self.template_name, {'voo': voo})
 
     def post(self, request, *args, **kwargs):
+        if not request_e_admin(request):
+            return HttpResponseForbidden('Apenas administradores podem apagar voos.')
         voo = self.get_voo()
+        if voo.reservas.exists():
+            messages.error(
+                request,
+                'Nao pode apagar este voo porque existem reservas associadas.',
+            )
+            return redirect('companhia:voos')
         # A alteracao na base de dados fica delegada ao service.
-        VooService.apagar(voo)
+        try:
+            VooService.apagar(voo)
+        except Http404:
+            messages.error(request, 'Nao foi possivel apagar o voo.')
         return redirect('companhia:voos')
 
 
@@ -278,11 +372,17 @@ class ReservaDetailView(DetailView):
         return context
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ReservaCreateView(CreateView):
     # Cria reservas pelo formulario Django tradicional.
     model = Reserva
     form_class = ReservaForm
     template_name = 'companhia/reserva_form.html'
+
+    def post(self, request, *args, **kwargs):
+        if not request_e_admin(request):
+            return HttpResponseForbidden('Apenas administradores podem criar reservas manualmente.')
+        return super().post(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -297,6 +397,7 @@ class ReservaCreateView(CreateView):
         return reverse_lazy('companhia:detalhe_reserva', kwargs={'reserva_id': self.object.id})
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ReservaUpdateView(UpdateView):
     # Edita reservas ja existentes usando ReservaForm.
     model = Reserva
@@ -304,6 +405,12 @@ class ReservaUpdateView(UpdateView):
     template_name = 'companhia/reserva_form.html'
     context_object_name = 'reserva'
     pk_url_kwarg = 'reserva_id'
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Http404:
+            return redirect('companhia:reservas')
 
     def get_object(self, queryset=None):
         return ReservaService.obter_por_id(self.kwargs['reserva_id'])
@@ -321,9 +428,16 @@ class ReservaUpdateView(UpdateView):
         return reverse_lazy('companhia:detalhe_reserva', kwargs={'reserva_id': self.object.id})
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ReservaDeleteView(View):
     # Tal como nos voos, separa a confirmacao (GET) da eliminacao real (POST).
     template_name = 'companhia/reserva_confirm_delete.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Http404:
+            return redirect('companhia:reservas')
 
     def get_reserva(self):
         return ReservaService.obter_por_id(self.kwargs['reserva_id'])
@@ -333,6 +447,8 @@ class ReservaDeleteView(View):
         return render(request, self.template_name, {'reserva': reserva})
 
     def post(self, request, *args, **kwargs):
+        if not request_e_admin(request):
+            return HttpResponseForbidden('Apenas administradores podem apagar reservas.')
         reserva = self.get_reserva()
         ReservaService.apagar(reserva)
         return redirect('companhia:reservas')
@@ -478,10 +594,25 @@ def api_check_in(request):
     if not codigo:
         return JsonResponse({'sucesso': False, 'msg': 'Indique o codigo da reserva.'}, status=400)
 
+    sessao = get_sessao_request(request, dados)
+    if not sessao:
+        return JsonResponse({'sucesso': False, 'msg': 'Faca login para realizar check-in.'}, status=401)
+
     try:
+        reserva_atual = Reserva.objects.select_related('utilizador').get(codigo=codigo)
+        if (
+            sessao.get('email') not in ADMIN_EMAILS
+            and reserva_atual.utilizador.email != sessao.get('email')
+        ):
+            return JsonResponse(
+                {'sucesso': False, 'msg': 'Esta reserva nao pertence ao utilizador autenticado.'},
+                status=403,
+            )
         reserva = ReservaService.check_in(codigo)
     except ObjectDoesNotExist:
         return JsonResponse({'sucesso': False, 'msg': 'Reserva nao encontrada.'}, status=404)
+    except ValueError as exc:
+        return JsonResponse({'sucesso': False, 'msg': str(exc)}, status=400)
 
     return JsonResponse({'sucesso': True, 'reserva': serializar_reserva(reserva)})
 
@@ -545,10 +676,3 @@ def api_logout(request):
     response.delete_cookie('aerobook_sessao', path='/')
     response.delete_cookie('csrftoken', path='/')
     return response
-
-
-def listar_companias(request):
-    # View simples que consulta todas as companhias e renderiza uma tabela/lista.
-    companias = Compania.objects.all()
-    return render(request, 'companhia/listar_companias.html',
-                  {'title': 'Listar Companias', 'request': request, 'companias': companias})

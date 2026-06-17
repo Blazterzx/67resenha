@@ -244,7 +244,7 @@ const SESSAO = {
         }
         sessionStorage.removeItem('aerobook_sessao');
         limparCookiesNaoPermitidos();
-        location.reload(); // Recarrega a pagina para atualizar a interface apos logout.
+        window.location.href = '/companhia/';
     }
 };
 
@@ -271,6 +271,52 @@ function atualizarNavegacao() {
     document.querySelectorAll('[data-btn-logout]').forEach(btn => {
         btn.textContent = 'Logout';
     });
+}
+
+function atualizarPermissoesAdmin() {
+    const sessao = SESSAO.get();
+    const temLogin = Boolean(sessao);
+    const isAdmin = Boolean(sessao && sessao.email === 'admin@aerobook.pt');
+
+    document.querySelectorAll('[data-session-email]').forEach(input => {
+        input.value = sessao ? sessao.email : '';
+    });
+    document.querySelectorAll('[data-admin-only]').forEach(area => {
+        area.style.display = isAdmin ? 'block' : 'none';
+    });
+    document.querySelectorAll('[data-admin-warning]').forEach(area => {
+        area.style.display = isAdmin ? 'none' : 'block';
+    });
+    document.querySelectorAll('[data-user-action]').forEach(area => {
+        area.style.display = temLogin ? 'block' : 'none';
+    });
+    document.querySelectorAll('[data-admin-delete]').forEach(area => {
+        area.style.display = isAdmin ? 'block' : 'none';
+    });
+    document.querySelectorAll('a[href*="/companhia/companhias/"]').forEach(link => {
+        const itemMenu = link.closest('li');
+        (itemMenu || link).style.display = isAdmin ? '' : 'none';
+    });
+
+    if (document.body.hasAttribute('data-admin-page') && !isAdmin) {
+        window.location.replace('/companhia/');
+    }
+
+    if (document.body.hasAttribute('data-auth-page') && !temLogin) {
+        window.location.replace('/companhia/?login=1');
+    }
+}
+
+function abrirLoginPedidoPeloUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') !== '1') return;
+
+    const modal = document.getElementById('show-login');
+    if (modal) {
+        modal.checked = true;
+        mudarParaAba('login');
+    }
+    window.history.replaceState({}, '', window.location.pathname);
 }
 // Funcao para mostrar mensagens de sucesso ou erro.
 function mostrarMensagem(tipo, texto) {
@@ -324,6 +370,7 @@ async function submeterAutenticacao() {
         mostrarMensagem('sucesso', `Bem-vindo, ${resultado.utilizador.nome}!`);
         SESSAO.criar(resultado.utilizador);
         atualizarNavegacao();
+        atualizarPermissoesAdmin();
         perguntarGuardarPassword(passInput.value);
         
         const checkbox = document.getElementById('show-login');
@@ -361,6 +408,7 @@ async function submeterAutenticacao() {
 
         SESSAO.criar(resultado.utilizador);
         atualizarNavegacao();
+        atualizarPermissoesAdmin();
         perguntarGuardarPassword(passInput.value);
         mostrarMensagem('sucesso', 'Conta criada! A entrar...');
         setTimeout(() => location.reload(), 1000);
@@ -562,23 +610,63 @@ async function listarReservas() {
         return;
     }
 
-    container.innerHTML = reservas.map(r => `
-        <a href="/companhia/reserva/${r.id}/" style="text-decoration:none; color:inherit;">
+    container.innerHTML = reservas.map(r => {
+        let estadoCheckIn = '<span style="color:var(--text-dim);">Check-in indisponivel</span>';
+        if (r.checkIn) {
+            estadoCheckIn = '<span style="color:#10b981; font-weight:700;">Check-in concluido</span>';
+        } else if (r.checkInDisponivel) {
+            estadoCheckIn = '<span style="color:var(--primary); font-weight:700;">Check-in disponivel</span>';
+        }
+
+        return `
         <div class="card" style="background: var(--bg-card); padding: 20px; border-radius: var(--radius); margin-bottom: 15px; box-shadow: var(--shadow);">
             <h3 style="color: var(--text-main); margin-bottom: 10px;">${r.voo ? r.voo.origem : 'N/A'} -> ${r.voo ? r.voo.destino : 'N/A'}</h3>
             <p style="color: var(--text-dim);"><strong>Codigo de Reserva:</strong> <span style="color: var(--primary); font-weight: bold;">${r.codigo}</span></p>
             <p style="color: var(--text-dim);"><strong>Data:</strong> ${r.voo ? r.voo.data : 'N/A'} | <strong>Passageiros:</strong> ${r.numeroPassageiros}</p>
             <p style="color: var(--text-dim);"><strong>Preco Total:</strong> EUR ${Number(r.preco).toFixed(2)}</p>
-            <p style="color: var(--text-dim);"><strong>Check-in:</strong> ${r.checkIn ? 'Sim' : 'Nao'}</p>
+            <p style="margin-top:8px;"><strong>Check-in:</strong> ${estadoCheckIn}</p>
+            <div style="display:flex; gap:10px; margin-top:14px;">
+                <a class="btn-primary" href="/companhia/reserva/${r.id}/">Ver detalhes</a>
+                ${r.checkInDisponivel ? `<button class="primary" data-checkin-reserva="${r.codigo}">Fazer check-in</button>` : ''}
+            </div>
         </div>
-        </a>
-    `).join('');
+        `;
+    }).join('');
+
+    container.querySelectorAll('[data-checkin-reserva]').forEach(botao => {
+        botao.addEventListener('click', () => realizarCheckIn(botao.dataset.checkinReserva));
+    });
 
     const nomeEl = document.getElementById('nome-utilizador');
     if (nomeEl) nomeEl.textContent = `Passageiro: ${sessao.nome}`;
     
     const totalEl = document.getElementById('total-reservas');
     if (totalEl) totalEl.textContent = `Reservas ativas: ${reservas.length}`;
+}
+
+async function realizarCheckIn(codigo) {
+    const sessao = SESSAO.get();
+    if (!sessao) {
+        window.location.replace('/companhia/?login=1');
+        return;
+    }
+
+    const resposta = await fetch('/companhia/api/reservas/check-in/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ codigo, email: sessao.email }),
+    });
+    const resultado = await resposta.json();
+
+    if (!resposta.ok || !resultado.sucesso) {
+        mostrarMensagem('erro', resultado.msg || 'Nao foi possivel fazer check-in.');
+        return;
+    }
+
+    mostrarMensagem('sucesso', 'Check-in realizado com sucesso!');
+    listarReservas();
 }
 
 // PARTE 8: PAGINA DE COMPANHIAS
@@ -664,6 +752,8 @@ document.addEventListener('DOMContentLoaded', () => {
     prepararOpcaoGuardarPassword();
     preencherPasswordGuardada();
     atualizarNavegacao();
+    atualizarPermissoesAdmin();
+    abrirLoginPedidoPeloUrl();
 
     // 2. Eventos globais de autenticacao / logout.
     document.querySelectorAll('[data-btn-logout]').forEach(btn => {
@@ -719,21 +809,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                const resposta = await fetch('/companhia/api/reservas/check-in/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ codigo }),
-                });
-                const resultado = await resposta.json();
-                if (!resposta.ok || !resultado.sucesso) {
-                    mostrarMensagem('erro', resultado.msg || 'Nao foi possivel fazer check-in.');
-                    return;
-                }
-
-                mostrarMensagem('sucesso', 'Check-in realizado com sucesso!');
-                listarReservas();
+                await realizarCheckIn(codigo);
             });
         }
     }

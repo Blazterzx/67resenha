@@ -163,8 +163,15 @@ class ReservaService:
 
     @staticmethod
     def check_in(codigo):
-        # Procura a reserva pelo codigo publico e marca o check-in como feito.
-        reserva = Reserva.objects.get(codigo=codigo)
+        # O check-in so e permitido em reservas confirmadas, ainda sem check-in
+        # e cujo voo ainda nao passou.
+        reserva = Reserva.objects.select_related('voo').get(codigo=codigo)
+        if reserva.status != 'confirmada':
+            raise ValueError('Esta reserva nao esta confirmada.')
+        if reserva.check_in:
+            raise ValueError('O check-in desta reserva ja foi realizado.')
+        if reserva.voo.data < timezone.localdate():
+            raise ValueError('O voo desta reserva ja passou.')
         reserva.check_in = True
         reserva.save(update_fields=['check_in'])
         return reserva
