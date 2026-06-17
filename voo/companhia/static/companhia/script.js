@@ -159,6 +159,7 @@ function deleteCookie(name) {
 }
 
 function limparCookiesNaoPermitidos() {
+    // A aplicacao permite apenas a cookie opcional que guarda a password.
     document.cookie
         .split(';')
         .map(c => c.trim().split('=')[0])
@@ -210,6 +211,7 @@ function prepararOpcaoGuardarPassword() {
 
 const SESSAO = { 
     criar: function(utilizador) {
+        // sessionStorage mantem o login apenas nesta sessao do browser.
         if (!utilizador) return false;
         sessionStorage.setItem('aerobook_sessao', JSON.stringify({
             id: utilizador.id,
@@ -274,6 +276,7 @@ function atualizarNavegacao() {
 }
 
 function atualizarPermissoesAdmin() {
+    // Centraliza a apresentacao de controlos protegidos por login ou por admin.
     const sessao = SESSAO.get();
     const temLogin = Boolean(sessao);
     const isAdmin = Boolean(sessao && sessao.email === 'admin@aerobook.pt');
@@ -299,10 +302,12 @@ function atualizarPermissoesAdmin() {
     });
 
     if (document.body.hasAttribute('data-admin-page') && !isAdmin) {
+        // Impede utilizadores normais de permanecerem em paginas administrativas.
         window.location.replace('/companhia/');
     }
 
     if (document.body.hasAttribute('data-auth-page') && !temLogin) {
+        // As paginas privadas enviam o utilizador para o inicio e pedem login.
         window.location.replace('/companhia/?login=1');
     }
 }
@@ -581,6 +586,7 @@ async function abrirReserva(voId) {
 
 // PARTE 7: PAGINA DE RESERVAS
 async function listarReservas() {
+    // As reservas so sao pedidas a API depois de existir uma sessao autenticada.
     const sessao = SESSAO.get();
     const container = document.getElementById('lista-reservas');
 
@@ -611,6 +617,7 @@ async function listarReservas() {
     }
 
     container.innerHTML = reservas.map(r => {
+        // O estado recebido da API controla o texto e a existencia do botao.
         let estadoCheckIn = '<span style="color:var(--text-dim);">Check-in indisponivel</span>';
         if (r.checkIn) {
             estadoCheckIn = '<span style="color:#10b981; font-weight:700;">Check-in concluido</span>';
@@ -634,6 +641,7 @@ async function listarReservas() {
     }).join('');
 
     container.querySelectorAll('[data-checkin-reserva]').forEach(botao => {
+        // Cada botao fica associado ao codigo publico da respetiva reserva.
         botao.addEventListener('click', () => realizarCheckIn(botao.dataset.checkinReserva));
     });
 
@@ -645,6 +653,7 @@ async function listarReservas() {
 }
 
 async function realizarCheckIn(codigo) {
+    // Envia o email da sessao para o backend validar o proprietario da reserva.
     const sessao = SESSAO.get();
     if (!sessao) {
         window.location.replace('/companhia/?login=1');

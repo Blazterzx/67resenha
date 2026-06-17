@@ -21,6 +21,7 @@ ADMIN_EMAILS = {'admin@aerobook.pt'}
 
 
 def request_e_admin(request, dados=None):
+    # Aceita tanto um superuser Django como a conta admin usada pelo frontend.
     email = ''
     if dados:
         email = str(dados.get('session_email', '')).strip().lower()
@@ -43,6 +44,7 @@ def index(request):
 
 @csrf_exempt
 def companias(request):
+    # A mesma view recebe as tres operacoes do CRUD atraves do campo "acao".
     form_companhia = CompaniaForm()
     mensagem_companhia = ''
 
@@ -77,6 +79,8 @@ def companias(request):
                     if novo_nipc != nipc_original and companhia.voos.exists():
                         mensagem_companhia = 'Nao pode alterar o NIPC de uma companhia com voos associados.'
                     elif novo_nipc != nipc_original:
+                        # Como o NIPC e a chave primaria, a mudanca e feita criando
+                        # o novo registo e apagando o antigo.
                         Compania.objects.create(
                             nipc=novo_nipc,
                             nome=form_update.cleaned_data['nome'],
@@ -179,6 +183,7 @@ def serializar_reserva(reserva):
         'dataReserva': reserva.data_reserva.isoformat() if hasattr(reserva.data_reserva, 'isoformat') else reserva.data_reserva,
         'status': reserva.status,
         'checkIn': reserva.check_in,
+        # O frontend usa este campo para decidir se mostra o botao de check-in.
         'checkInDisponivel': (
             reserva.status == 'confirmada'
             and not reserva.check_in

@@ -3,6 +3,7 @@ from django import forms
 from .models import Compania, Reserva, Voo
 
 
+# Formulario usado apenas para criar uma companhia nova.
 class CompaniaForm(forms.ModelForm):
     class Meta:
         model = Compania
@@ -18,12 +19,14 @@ class CompaniaForm(forms.ModelForm):
         }
 
     def clean_nipc(self):
+        # O NIPC funciona como chave primaria e nao pode ser repetido.
         nipc = self.cleaned_data['nipc'].strip()
         if Compania.objects.filter(nipc=nipc).exists():
             raise forms.ValidationError('Ja existe uma companhia com este NIPC.')
         return nipc
 
 
+# Formulario separado para permitir manter o NIPC original durante a edicao.
 class CompaniaUpdateForm(forms.ModelForm):
     class Meta:
         model = Compania
@@ -39,10 +42,12 @@ class CompaniaUpdateForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        # nipc_original permite distinguir o registo atual de outro NIPC existente.
         self.nipc_original = kwargs.pop('nipc_original', None)
         super().__init__(*args, **kwargs)
 
     def clean_nipc(self):
+        # So procura duplicados quando o utilizador tenta mudar o NIPC.
         nipc = self.cleaned_data['nipc'].strip()
         if (
             nipc != self.nipc_original
